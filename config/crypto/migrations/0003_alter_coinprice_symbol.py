@@ -13,6 +13,7 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='coinprice',
             name='symbol',
-            field=models.CharField(max_length=50),
+            field=models.CharField(max_length=50, default=''),
+            preserve_default=False,
         ),
     ]

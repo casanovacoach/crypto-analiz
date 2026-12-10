@@ -1,9 +1,8 @@
 from django.contrib import admin
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
-from crypto.views import CoinHistoryViewSet
 
-from crypto.views import SnapshotViewSet
+from crypto.views import SnapshotViewSet, WatchlistViewSet, CoinHistoryViewSet
 from django.conf import settings
 
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -11,6 +10,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 router = DefaultRouter()
 router.register('snapshots', SnapshotViewSet, basename='snapshot')
 router.register('coins', CoinHistoryViewSet, basename='coin')
+router.register('watchlist', WatchlistViewSet, basename='watchlist')
 
 urlpatterns = [
     path('crypto/', include('crypto.urls')),

@@ -47,15 +47,12 @@ class WatchlistViewSet(ListModelMixin, GenericViewSet):
     def get_queryset(self):
         return get_watchlist(self.request.user)
 
-
     def create(self, request):
         serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)  # Проверяем тело запроса
-        symbol = serializer.validated_data["symbol"]  # Получаем, например, "BTC"
-        try:
-            item = add_to_watchlist(request.user, symbol)
-        except ValueError as exc:
-            return Response({"symbol": [str(exc)]}, status=400)
+        serializer.is_valid(raise_exception=True)
+
+        symbol = serializer.validated_data["symbol"]
+        item = add_to_watchlist(request.user, symbol)
 
         return Response(self.get_serializer(item).data)
 

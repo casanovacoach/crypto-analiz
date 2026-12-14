@@ -1,7 +1,11 @@
-from .models import WatchlistItem, CoinPrice
+from .models import WatchlistItem
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
 from django.conf import settings
+
+from urllib.error import URLError
+
+from .exceptions import ProviderConfigurationError, UnknownSymbolError, ProviderUnavailableError
 
 import json
 
@@ -23,6 +27,10 @@ def coingecko_has_symbol(symbol):
 
 def coinmarketcap_has_symbol(symbol):
     symbol = symbol.strip().upper()
+
+    if not settings.COIN_MARKET_API_KEY:
+        raise ProviderConfigurationError("Не задан COIN_MARKET_API_KEY")
+
     headers = {
         "Accept": "application/json",
         "X-CMC_PRO_API_KEY": settings.COIN_MARKET_API_KEY,
@@ -39,13 +47,16 @@ def coinmarketcap_has_symbol(symbol):
         return False
 
 def exchange_has_symbol(symbol):
-    if settings.EXCHANGE_PROVIDER == "coingecko":
-        return coingecko_has_symbol(symbol)
+    try:
+        if settings.EXCHANGE_PROVIDER == "coingecko":
+            return coingecko_has_symbol(symbol)
 
-    if settings.EXCHANGE_PROVIDER == "coinmarketcap":
-        return coinmarketcap_has_symbol(symbol)
+        if settings.EXCHANGE_PROVIDER == "coinmarketcap":
+            return coinmarketcap_has_symbol(symbol)
 
-    raise ValueError(f"Неизвестный провайдер: {settings.EXCHANGE_PROVIDER}")
+    except (URLError, TimeoutError) as exc:
+        raise ProviderUnavailableError("Биржа временно недоступна") from exc
+    raise ProviderConfigurationError(f"Неизвестный провайдер: {settings.EXCHANGE_PROVIDER}")
 
 def get_watchlist(user):
     return WatchlistItem.objects.filter(user=user)
@@ -55,9 +66,9 @@ def add_to_watchlist(user, symbol):
     symbol = symbol.strip().upper()
     symbol_exists = exchange_has_symbol(symbol)
     if not symbol_exists:
-        raise ValueError("Такого символа нет на бирже")
+        raise UnknownSymbolError("Такого символа нет на бирже")
 
-    item, created = WatchlistItem.objects.get_or_create(user=user, symbol=symbol)
+    item, _ = WatchlistItem.objects.get_or_create(user=user, symbol=symbol)
     return item
 
 

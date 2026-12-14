@@ -1,15 +1,20 @@
 from django.http import HttpResponse
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet, GenericViewSet
 from rest_framework.mixins import ListModelMixin
 from rest_framework.response import Response
 
-from .serializers import SnapshotSerializer, CoinHistorySerializer, WatchlistItemSerializer
+from .serializers import (SnapshotSerializer,
+                          CoinHistorySerializer,
+                          WatchlistItemSerializer,
+                          CoinPriceFilterSerializer)
 
 from .pagination import SnapshotPagination
 from crypto.models import CoinPrice, Snapshot
-from .services import get_watchlist, add_to_watchlist, remove_from_watchlist
+from .services import get_watchlist, add_to_watchlist, remove_from_watchlist, get_market_stats
 
+from django.db.models import Q
 
 def index(request):
     return HttpResponse('Страница представления crypto')
@@ -20,7 +25,7 @@ def snapshots(request, snap_id):
 
 
 class SnapshotViewSet(ModelViewSet):
-    queryset = Snapshot.objects.order_by('snapshot_id')
+    queryset = Snapshot.objects.prefetch_related("coinprice_set").order_by('snapshot_id')
     serializer_class = SnapshotSerializer
     pagination_class = SnapshotPagination
     http_method_names = ['get', 'head', 'options']
@@ -30,11 +35,27 @@ class CoinHistoryViewSet(ListModelMixin, GenericViewSet):
     serializer_class = CoinHistorySerializer
 
     def get_queryset(self):
+        filters = CoinPriceFilterSerializer(data=self.request.query_params)
+        filters.is_valid(raise_exception=True)
+
+        min_price = filters.validated_data.get("min_price")
+        max_price = filters.validated_data.get("max_price")
+
         coins = CoinPrice.objects.order_by('snapshot_id', 'id')
         symbol = self.request.query_params.get('symbol')
 
         if symbol:
             coins = coins.filter(symbol__iexact=symbol)
+
+        price_conditions = Q()
+
+        if min_price is not None:
+            price_conditions &= Q(price__gte=min_price)
+
+        if max_price is not None:
+            price_conditions &= Q(price__lte=max_price)
+
+        coins = coins.filter(price_conditions)
 
         return coins
 
@@ -63,3 +84,8 @@ class WatchlistViewSet(ListModelMixin, GenericViewSet):
             return Response(status=404)
 
         return Response(status=204)
+
+
+class MarketStatsView(APIView):
+    def get(self, request):
+        return Response(get_market_stats())

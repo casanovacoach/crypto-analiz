@@ -29,6 +29,62 @@ class CoinFilterTests(TestCase):
         response = self.client.get("/api/coins/", {"symbol": "BTC"})
         self.assertEqual([coin["symbol"] for coin in response.json()], ["BTC"])
 
+    def test_filters_coins_by_price_range(self):
+        snapshot = Snapshot.objects.create()
+
+        for symbol, price in [
+            ("LOW", 99),
+            ("MIN", 100),
+            ("MID", 200),
+            ("MAX", 500),
+            ("HIGH", 501),
+        ]:
+            CoinPrice.objects.create(
+                snapshot=snapshot,
+                coin_id=symbol.lower(),
+                coin_name=symbol,
+                symbol=symbol,
+                price=price,
+            )
+
+        response = self.client.get(
+            "/api/coins/",
+            {"min_price": "100", "max_price": "500"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        symbols = [coin["symbol"] for coin in response.json()]
+        self.assertEqual(symbols, ['MIN', 'MID', 'MAX'])
+
+        response = self.client.get(
+            "/api/coins/",
+            {"min_price": "200"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        symbols = [coin["symbol"] for coin in response.json()]
+        self.assertEqual(symbols, ["MID", "MAX", "HIGH"])
+
+        response = self.client.get(
+            "/api/coins/",
+            {"max_price": "100"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        symbols = [coin["symbol"] for coin in response.json()]
+        self.assertEqual(symbols, ["LOW", "MIN"])
+
+
+    def test_rejects_reversed_price_range(self):
+        response = self.client.get(
+            "/api/coins/",
+            {"min_price": "500", "max_price": "100"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("non_field_errors", response.json())
+
 
 class SnapshotPaginationTests(TestCase):
     def test_snapshots_are_paginated(self):
@@ -44,6 +100,28 @@ class SnapshotPaginationTests(TestCase):
         self.assertEqual([s["snapshot_id"] for s in second_page["results"]], [second.snapshot_id])
         self.assertIsNone(second_page["next"])
 
+    @patch("crypto.pagination.SnapshotPagination.page_size", 5)
+    def test_snapshots_use_prefetch_for_prices(self):
+        snapshots = [
+            Snapshot.objects.create(),
+            Snapshot.objects.create(),
+            Snapshot.objects.create(),
+        ]
+
+        for snapshot in snapshots:
+            CoinPrice.objects.create(
+                snapshot=snapshot,
+                coin_id=f"coin-{snapshot.snapshot_id}",
+                coin_name="Test coin",
+                symbol="TST",
+                price=100,
+            )
+
+        with self.assertNumQueries(3):
+            response = self.client.get("/api/snapshots/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.json()["results"]), 3)
 
 class WatchlistTestCase(TestCase):
     @classmethod
@@ -207,3 +285,78 @@ class WatchlistAPITests(WatchlistTestCase):
     def test_guest_cannot_view_watchlist(self):
         response = self.client.get("/api/watchlist/")
         self.assertEqual(response.status_code, 401)
+
+
+class MarketStatsAPITests(TestCase):
+    def test_stats_use_latest_snapshot(self):
+        old_snapshot = Snapshot.objects.create()
+        latest_snapshot = Snapshot.objects.create()
+
+        CoinPrice.objects.create(
+            snapshot=old_snapshot,
+            coin_id="old-coin",
+            coin_name="Old coin",
+            symbol="OLD",
+            price=999,
+            market_cap=9999,
+        )
+
+        for coin_id, price, market_cap in [
+            ("coin-a", 10, 100),
+            ("coin-b", 30, 300),
+            ("coin-c", 20, 200),
+        ]:
+            CoinPrice.objects.create(
+                snapshot=latest_snapshot,
+                coin_id=coin_id,
+                coin_name=coin_id,
+                symbol=coin_id.upper(),
+                price=price,
+                market_cap=market_cap,
+            )
+
+        response = self.client.get("/api/analytics/market-stats/")
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(data["min_price"], 10)
+        self.assertEqual(data["max_price"], 30)
+        self.assertEqual(data["avg_price"], 20)
+        self.assertEqual(data["market_cap"], 600)
+
+
+    def test_empty_latest_snapshot_returns_nulls(self):
+        old_snapshot = Snapshot.objects.create()
+        CoinPrice.objects.create(
+            snapshot=old_snapshot,
+            coin_id="bitcoin",
+            coin_name="Bitcoin",
+            symbol="BTC",
+            price=100,
+            market_cap=1000,
+        )
+
+        # Последний снимок оставляем пустым.
+        Snapshot.objects.create()
+
+        response = self.client.get("/api/analytics/market-stats/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "min_price": None,
+            "max_price": None,
+            "avg_price": None,
+            "market_cap": None,
+        })
+
+
+    def test_no_snapshots_returns_nulls(self):
+        response = self.client.get("/api/analytics/market-stats/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {
+            "min_price": None,
+            "max_price": None,
+            "avg_price": None,
+            "market_cap": None,
+        })

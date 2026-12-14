@@ -16,6 +16,9 @@ class CoinPrice(models.Model):
     coin_name = models.CharField(max_length=200)
     symbol = models.CharField(max_length=50, null=False)
     price = models.DecimalField(max_digits=40, decimal_places=20)
+    change_24h = models.DecimalField(max_digits=40, decimal_places=8, null=True)
+    volume = models.DecimalField(max_digits=40, decimal_places=8, null=True)
+    market_cap = models.DecimalField(max_digits=40, decimal_places=8, null=True)
 
     class Meta:
         db_table = 'coin_prices'

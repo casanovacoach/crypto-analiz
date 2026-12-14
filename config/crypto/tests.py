@@ -45,6 +45,8 @@ class WatchlistTestCase(TestCase):
         cls.petya = users.create_user(username="petya")
         cls.masha = users.create_user(username="masha")
 
+
+class ExchangeProviderTests(TestCase):
     @override_settings(EXCHANGE_PROVIDER="coinmarketcap")
     def test_selects_coinmarketcap_provider(self):
         with patch("crypto.services.coinmarketcap_has_symbol", return_value=True) as marketcap:

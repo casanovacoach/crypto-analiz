@@ -1,6 +1,6 @@
 from django.db import models
 
-# Create your models here.
+from django.conf import settings
 
 class Snapshot(models.Model):
     snapshot_id = models.BigAutoField(primary_key=True)
@@ -23,5 +23,19 @@ class CoinPrice(models.Model):
             models.UniqueConstraint(
                 fields=['snapshot', 'coin_id'],
                 name='unique_snapshot_coin'
+            )
+        ]
+
+
+class WatchlistItem(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    symbol = models.CharField(max_length=50)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'symbol'],
+                name= 'unique_watchlist_user_symbol'
             )
         ]

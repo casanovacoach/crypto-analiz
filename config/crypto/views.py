@@ -1,4 +1,3 @@
-from _pytest import raises
 from django.http import HttpResponse
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.viewsets import ModelViewSet, GenericViewSet

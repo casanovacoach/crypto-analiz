@@ -2,7 +2,12 @@ from django.contrib import admin
 from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
-from crypto.views import SnapshotViewSet, WatchlistViewSet, CoinHistoryViewSet, MarketStatsView, TopMoversView
+from crypto.views import (SnapshotViewSet,
+                          WatchlistViewSet,
+                          CoinHistoryViewSet,
+                          MarketStatsView,
+                          TopMoversView,
+                          TopVolumeLeaders)
 from django.conf import settings
 
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -20,6 +25,7 @@ urlpatterns = [
     path('api/token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
     path('api/analytics/market-stats/', MarketStatsView.as_view(), name='market_stats' ),
     path("api/analytics/top-movers/", TopMoversView.as_view(), name="top-movers"),
+    path("api/analytics/volume-leaders/", TopVolumeLeaders.as_view(), name="top-volumes"),
 ]
 
 if settings.DEBUG:

@@ -113,3 +113,20 @@ def get_top_movers():
     )
 
     return movers
+
+
+def get_top_volume():
+    latest_snapshot = Snapshot.objects.order_by(
+        "-created_at", "-snapshot_id"
+    ).first()
+
+    coins = CoinPrice.objects.filter(
+        snapshot=latest_snapshot,
+        volume__isnull=False,
+    )
+
+    volumes = (
+        coins.order_by("-volume", "coin_id")[0:10]
+    )
+
+    return volumes

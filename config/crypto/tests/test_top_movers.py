@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.test import TestCase
 from crypto.models import Snapshot
 from crypto.tests.helpers import create_coin
@@ -21,6 +23,12 @@ class TopMoversAPITests(TestCase):
         data = response.json()
         symbols = [coin["symbol"] for coin in data]
         self.assertEqual(symbols, ["DOWN", "UP", "SMALL"])
+        for coin in data:
+            self.assertEqual(
+                set(coin),
+                {"coin_id", "coin_name", "symbol", "price", "change_24h"},
+            )
+        self.assertEqual(Decimal(str(data[0]["change_24h"])), Decimal("-20"))
 
 
     def test_returns_only_ten_top_movers(self):

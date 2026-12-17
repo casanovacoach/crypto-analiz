@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.test import TestCase
 from crypto.models import Snapshot
 from crypto.tests.helpers import create_coin
@@ -25,6 +27,29 @@ class VolumeLeadersAPITests(TestCase):
         symbols = [coin["symbol"] for coin in data]
         self.assertIn("volume", data[0])
         self.assertEqual(symbols, ["HIGH", "MID", "LOW", "ZERO"])
+        for coin in data:
+            self.assertEqual(
+                set(coin),
+                {"coin_id", "coin_name", "symbol", "price", "change_24h", "volume"},
+            )
+        self.assertEqual(Decimal(str(data[0]["volume"])), Decimal("900"))
+        self.assertEqual(Decimal(str(data[-1]["volume"])), Decimal("0"))
+
+    def test_no_snapshots_returns_empty_list(self):
+        response = self.client.get("/api/analytics/volume-leaders/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
+
+    def test_unknown_volumes_return_empty_list(self):
+        snapshot = Snapshot.objects.create()
+        create_coin(snapshot, "UNKNOWN_A", volume=None)
+        create_coin(snapshot, "UNKNOWN_B", volume=None)
+
+        response = self.client.get("/api/analytics/volume-leaders/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), [])
 
 
     def test_uses_only_latest_snapshot(self):

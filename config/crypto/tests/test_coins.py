@@ -28,6 +28,7 @@ class CoinFilterTests(TestCase):
             ({"min_price": "100", "max_price": "500"}, ["MIN", "MID", "MAX"]),
             ({"min_price": "200"}, ["MID", "MAX", "HIGH"]),
             ({"max_price": "100"}, ["LOW", "MIN"]),
+            ({"min_price": "100", "max_price": "100"}, ["MIN"]),
         ]
 
         for params, expected in cases:
@@ -45,3 +46,13 @@ class CoinFilterTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("non_field_errors", response.json())
+
+    def test_rejects_invalid_price_values(self):
+        for field in ("min_price", "max_price"):
+            for value in ("привет", "-1"):
+                with self.subTest(field=field, value=value):
+                    response = self.client.get("/api/coins/", {field: value})
+
+                    self.assertEqual(response.status_code, 400)
+                    self.assertIn(field, response.json())
+                    self.assertTrue(response.json()[field])

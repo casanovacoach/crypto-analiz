@@ -387,3 +387,24 @@ class TopMoversAPITests(TestCase):
         data = response.json()
         symbols = [coin["symbol"] for coin in data]
         self.assertEqual(symbols, ["DOWN", "UP", "SMALL"])
+
+
+    def test_returns_only_ten_top_movers(self):
+        snapshot = Snapshot.objects.create()
+
+        for number in range(12):
+            CoinPrice.objects.create(
+                snapshot=snapshot,
+                coin_id=f"coin-{number}",
+                coin_name=f"Coin {number}",
+                symbol=f"C{number}",
+                price=100,
+                change_24h=number,
+            )
+
+        response = self.client.get("/api/analytics/top-movers/")
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        self.assertEqual(len(data), 10)
+        self.assertEqual(data[0]["symbol"], 'C11')

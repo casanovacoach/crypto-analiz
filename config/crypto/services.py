@@ -1,4 +1,8 @@
-from .models import WatchlistItem
+from django.db.models import Min, Max, Avg, Sum
+from django.db.models import F
+from django.db.models.functions import Abs
+
+from .models import WatchlistItem, CoinPrice, Snapshot
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
 from django.conf import settings
@@ -76,3 +80,53 @@ def remove_from_watchlist(user, symbol):
     symbol = symbol.strip().upper()
     delete_count, _ = WatchlistItem.objects.filter(user=user, symbol=symbol).delete()
     return delete_count > 0
+
+
+# Аналитика:
+
+def get_market_stats():
+    latest_snapshot = Snapshot.objects.order_by('-created_at', '-snapshot_id').first()
+    coins = CoinPrice.objects.filter(snapshot=latest_snapshot)
+    market_dict = coins.aggregate(
+        min_price=Min("price"),
+        max_price=Max("price"),
+        avg_price=Avg("price"),
+        market_cap=Sum("market_cap"),
+    )
+    return market_dict
+
+
+def get_top_movers():
+    latest_snapshot = Snapshot.objects.order_by(
+        "-created_at", "-snapshot_id"
+    ).first()
+
+    coins = CoinPrice.objects.filter(
+        snapshot=latest_snapshot,
+        change_24h__isnull=False,
+    )
+
+    movers = (
+        coins
+        .annotate(movement=Abs(F("change_24h")))
+        .order_by("-movement", "coin_id")[:10]
+    )
+
+    return movers
+
+
+def get_top_volume():
+    latest_snapshot = Snapshot.objects.order_by(
+        "-created_at", "-snapshot_id"
+    ).first()
+
+    coins = CoinPrice.objects.filter(
+        snapshot=latest_snapshot,
+        volume__isnull=False,
+    )
+
+    volumes = (
+        coins.order_by("-volume", "coin_id")[0:10]
+    )
+
+    return volumes

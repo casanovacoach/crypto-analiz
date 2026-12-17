@@ -61,3 +61,9 @@ class CoinPriceFilterSerializer(serializers.Serializer):
                 "Минимальная цена не должна превышать максимальную."
             )
         return attrs
+
+
+class TopMoverSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CoinPrice
+        fields = ("coin_id", "coin_name", "symbol", "price", "change_24h")

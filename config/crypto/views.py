@@ -8,11 +8,11 @@ from rest_framework.response import Response
 from .serializers import (SnapshotSerializer,
                           CoinHistorySerializer,
                           WatchlistItemSerializer,
-                          CoinPriceFilterSerializer)
+                          CoinPriceFilterSerializer, TopMoverSerializer)
 
 from .pagination import SnapshotPagination
 from crypto.models import CoinPrice, Snapshot
-from .services import get_watchlist, add_to_watchlist, remove_from_watchlist, get_market_stats
+from .services import get_watchlist, add_to_watchlist, remove_from_watchlist, get_market_stats, get_top_movers
 
 from django.db.models import Q
 
@@ -89,3 +89,10 @@ class WatchlistViewSet(ListModelMixin, GenericViewSet):
 class MarketStatsView(APIView):
     def get(self, request):
         return Response(get_market_stats())
+
+
+class TopMoversView(APIView):
+    def get(self, request):
+        coins = get_top_movers()
+        serializer = TopMoverSerializer(coins, many=True)
+        return Response(serializer.data)

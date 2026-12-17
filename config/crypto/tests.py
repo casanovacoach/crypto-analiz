@@ -360,3 +360,30 @@ class MarketStatsAPITests(TestCase):
             "avg_price": None,
             "market_cap": None,
         })
+
+
+class TopMoversAPITests(TestCase):
+    def test_orders_coins_by_absolute_change(self):
+        snapshot = Snapshot.objects.create()
+
+        for symbol, change in [
+            ("UP", 12),
+            ("DOWN", -20),
+            ("SMALL", 5),
+            ("UNKNOWN", None),
+        ]:
+            CoinPrice.objects.create(
+                snapshot=snapshot,
+                coin_id=symbol.lower(),
+                coin_name=symbol,
+                symbol=symbol,
+                price=100,
+                change_24h=change,
+            )
+
+        response = self.client.get("/api/analytics/top-movers/")
+
+        self.assertEqual(response.status_code, 200)
+        data = response.json()
+        symbols = [coin["symbol"] for coin in data]
+        self.assertEqual(symbols, ["DOWN", "UP", "SMALL"])

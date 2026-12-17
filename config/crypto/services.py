@@ -1,4 +1,6 @@
 from django.db.models import Min, Max, Avg, Sum
+from django.db.models import F
+from django.db.models.functions import Abs
 
 from .models import WatchlistItem, CoinPrice, Snapshot
 from urllib.parse import urlencode
@@ -92,3 +94,22 @@ def get_market_stats():
         market_cap=Sum("market_cap"),
     )
     return market_dict
+
+
+def get_top_movers():
+    latest_snapshot = Snapshot.objects.order_by(
+        "-created_at", "-snapshot_id"
+    ).first()
+
+    coins = CoinPrice.objects.filter(
+        snapshot=latest_snapshot,
+        change_24h__isnull=False,
+    )
+
+    movers = (
+        coins
+        .annotate(movement=Abs(F("change_24h")))
+        .order_by("-movement", "coin_id")[:10]
+    )
+
+    return movers

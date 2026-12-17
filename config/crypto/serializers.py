@@ -72,4 +72,4 @@ class TopMoverSerializer(serializers.ModelSerializer):
 class TopVolumeLeadersSerializer(serializers.ModelSerializer):
     class Meta:
         model = CoinPrice
-        fields = ("coin_id", "coin_name", "symbol", "price", "change_24h")
+        fields = ("coin_id", "coin_name", "symbol", "price", "change_24h", 'volume',)

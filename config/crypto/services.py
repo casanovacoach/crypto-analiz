@@ -62,6 +62,12 @@ def exchange_has_symbol(symbol):
         raise ProviderUnavailableError("Биржа временно недоступна") from exc
     raise ProviderConfigurationError(f"Неизвестный провайдер: {settings.EXCHANGE_PROVIDER}")
 
+# дадим последний снимок
+def get_latest_snapshot():
+    return Snapshot.objects.order_by(
+        "-created_at", "-snapshot_id"
+    ).first()
+
 
 # watchlist
 
@@ -88,7 +94,7 @@ def remove_from_watchlist(user, symbol):
 # Аналитика:
 
 def get_market_stats():
-    latest_snapshot = Snapshot.objects.order_by('-created_at', '-snapshot_id').first()
+    latest_snapshot = get_latest_snapshot()
     coins = CoinPrice.objects.filter(snapshot=latest_snapshot)
     market_dict = coins.aggregate(
         min_price=Min("price"),
@@ -100,9 +106,7 @@ def get_market_stats():
 
 
 def get_top_movers():
-    latest_snapshot = Snapshot.objects.order_by(
-        "-created_at", "-snapshot_id"
-    ).first()
+    latest_snapshot = get_latest_snapshot()
 
     coins = CoinPrice.objects.filter(
         snapshot=latest_snapshot,
@@ -119,9 +123,7 @@ def get_top_movers():
 
 
 def get_top_volume():
-    latest_snapshot = Snapshot.objects.order_by(
-        "-created_at", "-snapshot_id"
-    ).first()
+    latest_snapshot = get_latest_snapshot()
 
     coins = CoinPrice.objects.filter(
         snapshot=latest_snapshot,

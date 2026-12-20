@@ -1,48 +1,11 @@
 from unittest.mock import patch
-from io import BytesIO
 from urllib.error import URLError, HTTPError
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
-from .exceptions import UnknownSymbolError
-
-from .models import CoinPrice, Snapshot, WatchlistItem
-
-from .services import (
-    add_to_watchlist,
-    remove_from_watchlist,
-    exchange_has_symbol,
-    coingecko_has_symbol,
-    coinmarketcap_has_symbol,
-)
-
-class CoinFilterTests(TestCase):
-    def test_filters_coins_by_symbol(self):
-        snapshot = Snapshot.objects.create()
-        CoinPrice.objects.create(
-            snapshot=snapshot, coin_id="bitcoin", coin_name="Bitcoin", symbol="BTC", price=100,
-        )
-        CoinPrice.objects.create(
-            snapshot=snapshot, coin_id="ethereum", coin_name="Ethereum", symbol="ETH", price=20,
-        )
-
-        response = self.client.get("/api/coins/", {"symbol": "BTC"})
-        self.assertEqual([coin["symbol"] for coin in response.json()], ["BTC"])
-
-
-class SnapshotPaginationTests(TestCase):
-    def test_snapshots_are_paginated(self):
-        first = Snapshot.objects.create()
-        second = Snapshot.objects.create()
-
-        page = self.client.get("/api/snapshots/").json()
-        self.assertEqual(page["count"], 2)
-        self.assertEqual([s["snapshot_id"] for s in page["results"]], [first.snapshot_id])
-        self.assertIsNotNone(page["next"])
-
-        second_page = self.client.get(page["next"]).json()
-        self.assertEqual([s["snapshot_id"] for s in second_page["results"]], [second.snapshot_id])
-        self.assertIsNone(second_page["next"])
+from crypto.exceptions import UnknownSymbolError
+from crypto.models import WatchlistItem
+from crypto.services import add_to_watchlist, remove_from_watchlist
 
 
 class WatchlistTestCase(TestCase):
@@ -52,40 +15,6 @@ class WatchlistTestCase(TestCase):
         cls.petya = users.create_user(username="petya")
         cls.masha = users.create_user(username="masha")
 
-
-class ExchangeProviderTests(TestCase):
-    @override_settings(EXCHANGE_PROVIDER="coinmarketcap")
-    def test_selects_coinmarketcap_provider(self):
-        with patch("crypto.services.coinmarketcap_has_symbol", return_value=True) as marketcap:
-            with patch("crypto.services.coingecko_has_symbol", return_value=True) as gecko:
-                exchange_has_symbol("BTC")
-
-        marketcap.assert_called_once_with("BTC")
-        gecko.assert_not_called()
-
-    @override_settings(EXCHANGE_PROVIDER="coingecko")
-    def test_selects_coingecko_provider(self):
-        with patch("crypto.services.coingecko_has_symbol", return_value=True) as gecko:
-            with patch("crypto.services.coinmarketcap_has_symbol") as marketcap:
-                exchange_has_symbol("BTC")
-
-        gecko.assert_called_once_with("BTC")
-        marketcap.assert_not_called()
-
-    def test_coingecko_checks_response_symbols(self):
-        body = b'[{"symbol":"eth"},{"symbol":"btc"}]'
-
-        with patch("crypto.services.urlopen", side_effect=[BytesIO(body), BytesIO(body)]):
-            self.assertTrue(coingecko_has_symbol("BTC"))
-            self.assertFalse(coingecko_has_symbol("SOL"))
-
-    @override_settings(COIN_MARKET_API_KEY="test-key")
-    def test_coinmarketcap_checks_response_symbols(self):
-        body = b'{"data":[{"symbol":"ETH"},{"symbol":"BTC"}]}'
-
-        with patch("crypto.services.urlopen", side_effect=[BytesIO(body), BytesIO(body)]):
-            self.assertTrue(coinmarketcap_has_symbol("BTC"))
-            self.assertFalse(coinmarketcap_has_symbol("SOL"))
 
 class WatchlistItemTests(WatchlistTestCase):
     def test_remove_from_watchlist_twice(self):

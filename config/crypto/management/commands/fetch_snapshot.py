@@ -34,11 +34,14 @@ class Command(BaseCommand):
 
         for coin in coins:
             CoinPrice.objects.create(
-                snapshot = snapshot,
-                coin_id = coin.coin_id,
-                coin_name = coin.name,
-                symbol = coin.symbol,
-                price = Decimal(str(coin.price)),
+                snapshot=snapshot,
+                coin_id=coin.coin_id,
+                coin_name=coin.name,
+                symbol=coin.symbol,
+                price=Decimal(str(coin.price)),
+                change_24h=Decimal(str(coin.change_24h)),
+                volume=Decimal(str(coin.volume)),
+                market_cap=Decimal(str(coin.market_cap)),
             )
 
         self.stdout.write(f'Получено из API: {len(coins)}')

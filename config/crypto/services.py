@@ -1,4 +1,8 @@
-from .models import WatchlistItem
+from django.db.models import Min, Max, Avg, Sum, Q
+from django.db.models import F
+from django.db.models.functions import Abs
+
+from .models import WatchlistItem, CoinPrice, Snapshot
 from urllib.parse import urlencode
 from urllib.request import urlopen, Request
 from django.conf import settings
@@ -58,6 +62,15 @@ def exchange_has_symbol(symbol):
         raise ProviderUnavailableError("Биржа временно недоступна") from exc
     raise ProviderConfigurationError(f"Неизвестный провайдер: {settings.EXCHANGE_PROVIDER}")
 
+# дадим последний снимок
+def get_latest_snapshot():
+    return Snapshot.objects.order_by(
+        "-created_at", "-snapshot_id"
+    ).first()
+
+
+# watchlist
+
 def get_watchlist(user):
     return WatchlistItem.objects.filter(user=user)
 
@@ -76,3 +89,68 @@ def remove_from_watchlist(user, symbol):
     symbol = symbol.strip().upper()
     delete_count, _ = WatchlistItem.objects.filter(user=user, symbol=symbol).delete()
     return delete_count > 0
+
+
+# Аналитика:
+
+def get_market_stats():
+    latest_snapshot = get_latest_snapshot()
+    coins = CoinPrice.objects.filter(snapshot=latest_snapshot)
+    market_dict = coins.aggregate(
+        min_price=Min("price"),
+        max_price=Max("price"),
+        avg_price=Avg("price"),
+        market_cap=Sum("market_cap"),
+    )
+    return market_dict
+
+
+def get_top_movers():
+    latest_snapshot = get_latest_snapshot()
+
+    coins = CoinPrice.objects.filter(
+        snapshot=latest_snapshot,
+        change_24h__isnull=False,
+    )
+
+    movers = (
+        coins
+        .annotate(movement=Abs(F("change_24h")))
+        .order_by("-movement", "coin_id")[:10]
+    )
+
+    return movers
+
+
+def get_top_volume():
+    latest_snapshot = get_latest_snapshot()
+
+    coins = CoinPrice.objects.filter(
+        snapshot=latest_snapshot,
+        volume__isnull=False,
+    )
+
+    volumes = (
+        coins.order_by("-volume", "coin_id")[0:10]
+    )
+
+    return volumes
+
+
+def get_coin_history(symbol, min_price=None, max_price=None):
+    coins = CoinPrice.objects.order_by('snapshot_id', 'id')
+
+    if symbol:
+        coins = coins.filter(symbol__iexact=symbol)
+
+    price_conditions = Q()
+
+    if min_price is not None:
+        price_conditions &= Q(price__gte=min_price)
+
+    if max_price is not None:
+        price_conditions &= Q(price__lte=max_price)
+
+    coins = coins.filter(price_conditions)
+
+    return coins

@@ -7,7 +7,7 @@ from crypto.views import (SnapshotViewSet,
                           CoinHistoryViewSet,
                           MarketStatsView,
                           TopMoversView,
-                          TopVolumeLeaders)
+                          TopVolumeLeaders, SnapshotTaskStartView, SnapshotTaskStatusView)
 from django.conf import settings
 
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
@@ -26,6 +26,8 @@ urlpatterns = [
     path('api/analytics/market-stats/', MarketStatsView.as_view(), name='market_stats' ),
     path("api/analytics/top-movers/", TopMoversView.as_view(), name="top-movers"),
     path("api/analytics/volume-leaders/", TopVolumeLeaders.as_view(), name="top-volumes"),
+    path("api/snapshot-tasks/", SnapshotTaskStartView.as_view(),name="snapshot-task-start"),
+    path("api/snapshot-tasks/<str:task_id>/", SnapshotTaskStatusView.as_view(), name="snapshot-task-status"),
 ]
 
 if settings.DEBUG:

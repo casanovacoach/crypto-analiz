@@ -1,3 +1,4 @@
+from celery.result import AsyncResult
 from django.http import HttpResponse
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
@@ -21,6 +22,27 @@ from .services import (get_watchlist,
                        get_top_movers,
                        get_top_volume,
                        get_coin_history)
+
+from rest_framework import status
+from crypto.tasks import fetch_snapshot_task
+
+class SnapshotTaskStartView(APIView):
+    def post(self, request):
+        task = fetch_snapshot_task.delay()
+        return Response(
+            {"task_id": task.id},
+            status=status.HTTP_202_ACCEPTED,
+        )
+
+class SnapshotTaskStatusView(APIView):
+    def get(self, request, task_id):
+        task = AsyncResult(task_id)
+
+        return Response({
+            "task_id": task_id,
+            "state": task.state,
+            "result": task.result if task.successful() else None,
+        })
 
 def index(request):
     return HttpResponse('Страница представления crypto')

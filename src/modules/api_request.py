@@ -45,7 +45,6 @@ class APIRequest(ABC):
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.session.close()
 
-    @retry(max_attempts=3, delay=2)
     def fetch_coins_data(self):
         response = self.session.get(
             self.api_url,

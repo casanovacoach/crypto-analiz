@@ -8,6 +8,12 @@ from modules.api_request import CoinGeckoRequest
 
 from django.db import transaction
 
+from requests.exceptions import ConnectionError, HTTPError, Timeout
+
+
+class RetryableAPIError(Exception):
+    pass
+
 COINGECKO_URL = 'https://api.coingecko.com/api/v3/coins/markets'
 
 COINGECKO_PARAMS = {
@@ -17,7 +23,11 @@ COINGECKO_PARAMS = {
     'page': 1,
 }
 
-@shared_task
+@shared_task(
+    autoretry_for=(ConnectionError, Timeout, RetryableAPIError),
+    retry_backoff=True,
+    retry_jitter=False,
+    max_retries=3, )
 def fetch_snapshot_task():
     session = requests.Session()
 
@@ -28,8 +38,14 @@ def fetch_snapshot_task():
     )
 
     with provider:
-        coins = provider.fetch_coins_data()
-    
+        try:
+            coins = provider.fetch_coins_data()
+        except HTTPError as exc:
+            if exc.response is not None and exc.response.status_code >= 500:
+                raise RetryableAPIError("CoinGecko server error") from exc
+            raise
+
+
     with transaction.atomic():
         snapshot = Snapshot.objects.create()
 

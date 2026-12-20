@@ -35,10 +35,10 @@ class MarketStatsAPITests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         data = response.json()
-        self.assertEqual(data["min_price"], 10)
-        self.assertEqual(data["max_price"], 30)
-        self.assertEqual(data["avg_price"], 20)
-        self.assertEqual(data["market_cap"], 600)
+        self.assertEqual(data["min_price"], "10.00000000000000000000")
+        self.assertEqual(data["max_price"], "30.00000000000000000000")
+        self.assertEqual(data["avg_price"], "20.00000000000000000000")
+        self.assertEqual(data["market_cap"], "600.00000000")
 
 
     def test_empty_latest_snapshot_returns_nulls(self):

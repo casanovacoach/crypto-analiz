@@ -10,7 +10,7 @@ from .serializers import (SnapshotSerializer,
                           WatchlistItemSerializer,
                           CoinPriceFilterSerializer,
                           TopMoverSerializer,
-                          TopVolumeLeadersSerializer)
+                          TopVolumeLeadersSerializer, MarketStatsSerializer)
 
 from .pagination import SnapshotPagination
 from crypto.models import Snapshot
@@ -84,7 +84,9 @@ class WatchlistViewSet(ListModelMixin, GenericViewSet):
 
 class MarketStatsView(APIView):
     def get(self, request):
-        return Response(get_market_stats())
+        stats = get_market_stats()
+        serializer = MarketStatsSerializer(stats)
+        return Response(serializer.data)
 
 
 class TopMoversView(APIView):

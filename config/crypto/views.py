@@ -13,10 +13,14 @@ from .serializers import (SnapshotSerializer,
                           TopVolumeLeadersSerializer)
 
 from .pagination import SnapshotPagination
-from crypto.models import CoinPrice, Snapshot
-from .services import get_watchlist, add_to_watchlist, remove_from_watchlist, get_market_stats, get_top_movers, get_top_volume
-
-from django.db.models import Q
+from crypto.models import Snapshot
+from .services import (get_watchlist,
+                       add_to_watchlist,
+                       remove_from_watchlist,
+                       get_market_stats,
+                       get_top_movers,
+                       get_top_volume,
+                       get_coin_history)
 
 def index(request):
     return HttpResponse('Страница представления crypto')
@@ -43,23 +47,13 @@ class CoinHistoryViewSet(ListModelMixin, GenericViewSet):
         min_price = filters.validated_data.get("min_price")
         max_price = filters.validated_data.get("max_price")
 
-        coins = CoinPrice.objects.order_by('snapshot_id', 'id')
         symbol = self.request.query_params.get('symbol')
 
-        if symbol:
-            coins = coins.filter(symbol__iexact=symbol)
-
-        price_conditions = Q()
-
-        if min_price is not None:
-            price_conditions &= Q(price__gte=min_price)
-
-        if max_price is not None:
-            price_conditions &= Q(price__lte=max_price)
-
-        coins = coins.filter(price_conditions)
-
-        return coins
+        return get_coin_history(
+            symbol=symbol,
+            min_price=min_price,
+            max_price=max_price,
+        )
 
 
 class WatchlistViewSet(ListModelMixin, GenericViewSet):

@@ -1,4 +1,4 @@
-from django.db.models import Min, Max, Avg, Sum
+from django.db.models import Min, Max, Avg, Sum, Q
 from django.db.models import F
 from django.db.models.functions import Abs
 
@@ -61,6 +61,9 @@ def exchange_has_symbol(symbol):
     except (URLError, TimeoutError) as exc:
         raise ProviderUnavailableError("Биржа временно недоступна") from exc
     raise ProviderConfigurationError(f"Неизвестный провайдер: {settings.EXCHANGE_PROVIDER}")
+
+
+# watchlist
 
 def get_watchlist(user):
     return WatchlistItem.objects.filter(user=user)
@@ -130,3 +133,22 @@ def get_top_volume():
     )
 
     return volumes
+
+
+def get_coin_history(symbol, min_price=None, max_price=None):
+    coins = CoinPrice.objects.order_by('snapshot_id', 'id')
+
+    if symbol:
+        coins = coins.filter(symbol__iexact=symbol)
+
+    price_conditions = Q()
+
+    if min_price is not None:
+        price_conditions &= Q(price__gte=min_price)
+
+    if max_price is not None:
+        price_conditions &= Q(price__lte=max_price)
+
+    coins = coins.filter(price_conditions)
+
+    return coins

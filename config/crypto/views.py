@@ -5,6 +5,7 @@ from django.http import HttpResponse
 from rest_framework import status
 from rest_framework.mixins import ListModelMixin
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import GenericViewSet, ModelViewSet
@@ -40,8 +41,8 @@ class SnapshotTaskStartView(APIView):
 
 
 class SnapshotTaskStatusView(APIView):
-    def get(self, request, task_id):
-        task = AsyncResult(task_id)
+    def get(self, request: Request, task_id: str) -> Response:
+        task: AsyncResult[dict[str, int]] = AsyncResult(task_id)
 
         return Response(
             {

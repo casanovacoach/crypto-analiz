@@ -1,16 +1,17 @@
-from django.core.management.base import BaseCommand
 from crypto.tasks import fetch_snapshot_task
+from django.core.management.base import BaseCommand
+
 
 class Command(BaseCommand):
     help = "Fetch and save cryptocurrency snapshot"
 
-    COINGECKO_URL = 'https://api.coingecko.com/api/v3/coins/markets'
+    COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/markets"
 
     COINGECKO_PARAMS = {
-        'vs_currency': 'usd',
-        'order': 'market_cap_desc',
-        'per_page': 50,
-        'page': 1,
+        "vs_currency": "usd",
+        "order": "market_cap_desc",
+        "per_page": 50,
+        "page": 1,
     }
 
     def handle(self, *args, **options):

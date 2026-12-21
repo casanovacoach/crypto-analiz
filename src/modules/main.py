@@ -1,24 +1,23 @@
 import os
+from typing import Annotated
+
 import requests
 import typer
 
-from typing import Annotated
-
-from modules.api_request import CoinGeckoRequest, CoinMarketCapRequest
 from modules.analysis import (
     GainersAnalysis,
     LosersAnalysis,
-    TopValueAnalysis,
     MarketCapAnalysis,
+    TopValueAnalysis,
 )
+from modules.api_request import CoinGeckoRequest, CoinMarketCapRequest
 from modules.coin import CoinCollection
+from modules.factory import OutputFactory, ProviderFactory, StorageFactory
 from modules.output import ConsoleOutput, CsvOutput, JsonOutput
-
-from modules.factory import ProviderFactory, OutputFactory, StorageFactory
 from modules.report import Report
-from modules.typer_option import Source, OutputFormat
-from modules.settings import settings, StorageType
+from modules.settings import StorageType, settings
 from modules.storage import JsonStorage, SqliteStorage
+from modules.typer_option import OutputFormat, Source
 
 app = typer.Typer()
 
@@ -30,34 +29,35 @@ storage_factories = {
 
 storage_factory = StorageFactory(storage_factories)
 
+
 @app.command()
 def main(
     source: Annotated[Source, typer.Option()],
     output: Annotated[OutputFormat, typer.Option()],
-    top: Annotated[int, typer.Option()] = 3
+    top: Annotated[int, typer.Option()] = 3,
 ):
-    COINGECKO_URL = 'https://api.coingecko.com/api/v3/coins/markets'
+    COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/markets"
 
     COINGECKO_PARAMS = {
-        'vs_currency': 'usd',
-        'order': 'market_cap_desc',
-        'per_page': 50,
-        'page': 1,
+        "vs_currency": "usd",
+        "order": "market_cap_desc",
+        "per_page": 50,
+        "page": 1,
     }
 
     COINMARKETCAP_URL = (
-        'https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest'
+        "https://pro-api.coinmarketcap.com/v1/cryptocurrency/listings/latest"
     )
 
     COINMARKETCAP_PARAMS = {
-        'start': 1,
-        'limit': 50,
-        'convert': 'USD',
-        'sort': 'market_cap',
-        'sort_dir': 'desc',
+        "start": 1,
+        "limit": 50,
+        "convert": "USD",
+        "sort": "market_cap",
+        "sort_dir": "desc",
     }
 
-    COIN_MARKET_API_KEY = os.getenv('COIN_MARKET_API_KEY')
+    COIN_MARKET_API_KEY = os.getenv("COIN_MARKET_API_KEY")
 
     session = requests.Session()
 
@@ -67,7 +67,6 @@ def main(
             COINGECKO_PARAMS,
             session,
         ),
-
         Source.COINMARKETCAP: lambda: CoinMarketCapRequest(
             COINMARKETCAP_URL,
             COINMARKETCAP_PARAMS,
@@ -108,14 +107,11 @@ def main(
 
     output_handler.output()
 
-
-    storage_data = {
-        "report" : report.__dict__,
-        "coins" : collection.coins
-    }
+    storage_data = {"report": report.__dict__, "coins": collection.coins}
 
     with storage_factory.create(settings.storage) as storage:
         storage.save(storage_data)
+
 
 @app.command("list-snapshots")
 def list_snapshots_command():
@@ -127,12 +123,12 @@ def list_snapshots_command():
             return
 
         for snapshot_id, created_at in snapshots:
-            typer.echo(f'{snapshot_id} | {created_at}')
+            typer.echo(f"{snapshot_id} | {created_at}")
+
 
 @app.command("compare-snapshots")
 def compare_snapshot_command(
-        old_id: Annotated[int, typer.Argument()],
-        new_id: Annotated[int, typer.Argument()]
+    old_id: Annotated[int, typer.Argument()], new_id: Annotated[int, typer.Argument()]
 ):
     with storage_factory.create(StorageType.SQLITE) as storage:
         results = storage.compare_snapshots(old_id, new_id)
@@ -141,20 +137,18 @@ def compare_snapshot_command(
             typer.echo("Нет данных для сравнения")
             return
 
-        typer.echo(f'Сравнение снимков {old_id}, и {new_id}:')
+        typer.echo(f"Сравнение снимков {old_id}, и {new_id}:")
 
         for coin_id, coin_name, old_price, new_price, price_difference in results:
-
             if new_price is None:
-                typer.echo(
-                    f"{coin_name} ({coin_id}): "
-                    f"{old_price} -> нет в снимке"
-                )
+                typer.echo(f"{coin_name} ({coin_id}): {old_price} -> нет в снимке")
             else:
                 typer.echo(
                     f"{coin_name} ({coin_id}): "
                     f"{old_price} -> {new_price} "
                     f"({price_difference:+})"
                 )
+
+
 if __name__ == "__main__":
     app()

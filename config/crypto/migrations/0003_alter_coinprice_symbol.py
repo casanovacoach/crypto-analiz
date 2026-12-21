@@ -4,16 +4,15 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('crypto', '0002_coinprice_symbol'),
+        ("crypto", "0002_coinprice_symbol"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='coinprice',
-            name='symbol',
-            field=models.CharField(max_length=50, default=''),
+            model_name="coinprice",
+            name="symbol",
+            field=models.CharField(max_length=50, default=""),
             preserve_default=False,
         ),
     ]

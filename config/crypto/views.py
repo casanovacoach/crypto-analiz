@@ -1,30 +1,34 @@
 from celery.result import AsyncResult
+from crypto.models import Snapshot
+from crypto.tasks import fetch_snapshot_task
 from django.http import HttpResponse
-from rest_framework.permissions import IsAuthenticated
-from rest_framework.views import APIView
-from rest_framework.viewsets import ModelViewSet, GenericViewSet
+from rest_framework import status
 from rest_framework.mixins import ListModelMixin
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-
-from .serializers import (SnapshotSerializer,
-                          CoinHistorySerializer,
-                          WatchlistItemSerializer,
-                          CoinPriceFilterSerializer,
-                          TopMoverSerializer,
-                          TopVolumeLeadersSerializer, MarketStatsSerializer)
+from rest_framework.views import APIView
+from rest_framework.viewsets import GenericViewSet, ModelViewSet
 
 from .pagination import SnapshotPagination
-from crypto.models import Snapshot
-from .services import (get_watchlist,
-                       add_to_watchlist,
-                       remove_from_watchlist,
-                       get_market_stats,
-                       get_top_movers,
-                       get_top_volume,
-                       get_coin_history)
+from .serializers import (
+    CoinHistorySerializer,
+    CoinPriceFilterSerializer,
+    MarketStatsSerializer,
+    SnapshotSerializer,
+    TopMoverSerializer,
+    TopVolumeLeadersSerializer,
+    WatchlistItemSerializer,
+)
+from .services import (
+    add_to_watchlist,
+    get_coin_history,
+    get_market_stats,
+    get_top_movers,
+    get_top_volume,
+    get_watchlist,
+    remove_from_watchlist,
+)
 
-from rest_framework import status
-from crypto.tasks import fetch_snapshot_task
 
 class SnapshotTaskStartView(APIView):
     def post(self, request):
@@ -34,18 +38,22 @@ class SnapshotTaskStartView(APIView):
             status=status.HTTP_202_ACCEPTED,
         )
 
+
 class SnapshotTaskStatusView(APIView):
     def get(self, request, task_id):
         task = AsyncResult(task_id)
 
-        return Response({
-            "task_id": task_id,
-            "state": task.state,
-            "result": task.result if task.successful() else None,
-        })
+        return Response(
+            {
+                "task_id": task_id,
+                "state": task.state,
+                "result": task.result if task.successful() else None,
+            }
+        )
+
 
 def index(request):
-    return HttpResponse('Страница представления crypto')
+    return HttpResponse("Страница представления crypto")
 
 
 def snapshots(request, snap_id):
@@ -53,10 +61,12 @@ def snapshots(request, snap_id):
 
 
 class SnapshotViewSet(ModelViewSet):
-    queryset = Snapshot.objects.prefetch_related("coinprice_set").order_by('snapshot_id')
+    queryset = Snapshot.objects.prefetch_related("coinprice_set").order_by(
+        "snapshot_id"
+    )
     serializer_class = SnapshotSerializer
     pagination_class = SnapshotPagination
-    http_method_names = ['get', 'head', 'options']
+    http_method_names = ["get", "head", "options"]
 
 
 class CoinHistoryViewSet(ListModelMixin, GenericViewSet):
@@ -69,7 +79,7 @@ class CoinHistoryViewSet(ListModelMixin, GenericViewSet):
         min_price = filters.validated_data.get("min_price")
         max_price = filters.validated_data.get("max_price")
 
-        symbol = self.request.query_params.get('symbol')
+        symbol = self.request.query_params.get("symbol")
 
         return get_coin_history(
             symbol=symbol,
@@ -81,7 +91,7 @@ class CoinHistoryViewSet(ListModelMixin, GenericViewSet):
 class WatchlistViewSet(ListModelMixin, GenericViewSet):
     serializer_class = WatchlistItemSerializer
     permission_classes = [IsAuthenticated]
-    lookup_field = 'symbol'
+    lookup_field = "symbol"
 
     def get_queryset(self):
         return get_watchlist(self.request.user)
@@ -94,7 +104,6 @@ class WatchlistViewSet(ListModelMixin, GenericViewSet):
         item = add_to_watchlist(request.user, symbol)
 
         return Response(self.get_serializer(item).data)
-
 
     def destroy(self, request, symbol):
         deleted = remove_from_watchlist(request.user, symbol)

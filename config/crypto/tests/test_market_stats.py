@@ -1,6 +1,6 @@
-from django.test import TestCase
 from crypto.models import Snapshot
 from crypto.tests.helpers import create_coin
+from django.test import TestCase
 
 
 class MarketStatsAPITests(TestCase):
@@ -40,10 +40,11 @@ class MarketStatsAPITests(TestCase):
         self.assertEqual(data["avg_price"], "20.00000000000000000000")
         self.assertEqual(data["market_cap"], "600.00000000")
 
-
     def test_empty_latest_snapshot_returns_nulls(self):
         old_snapshot = Snapshot.objects.create()
-        create_coin(old_snapshot, "BTC", coin_id="bitcoin", coin_name="Bitcoin", market_cap=1000)
+        create_coin(
+            old_snapshot, "BTC", coin_id="bitcoin", coin_name="Bitcoin", market_cap=1000
+        )
 
         # Последний снимок оставляем пустым.
         Snapshot.objects.create()
@@ -51,21 +52,26 @@ class MarketStatsAPITests(TestCase):
         response = self.client.get("/api/analytics/market-stats/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {
-            "min_price": None,
-            "max_price": None,
-            "avg_price": None,
-            "market_cap": None,
-        })
-
+        self.assertEqual(
+            response.json(),
+            {
+                "min_price": None,
+                "max_price": None,
+                "avg_price": None,
+                "market_cap": None,
+            },
+        )
 
     def test_no_snapshots_returns_nulls(self):
         response = self.client.get("/api/analytics/market-stats/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {
-            "min_price": None,
-            "max_price": None,
-            "avg_price": None,
-            "market_cap": None,
-        })
+        self.assertEqual(
+            response.json(),
+            {
+                "min_price": None,
+                "max_price": None,
+                "avg_price": None,
+                "market_cap": None,
+            },
+        )

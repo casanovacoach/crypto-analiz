@@ -4,25 +4,24 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('crypto', '0004_watchlistitem'),
+        ("crypto", "0004_watchlistitem"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='coinprice',
-            name='change_24h',
+            model_name="coinprice",
+            name="change_24h",
             field=models.DecimalField(decimal_places=8, max_digits=40, null=True),
         ),
         migrations.AddField(
-            model_name='coinprice',
-            name='market_cap',
+            model_name="coinprice",
+            name="market_cap",
             field=models.DecimalField(decimal_places=8, max_digits=40, null=True),
         ),
         migrations.AddField(
-            model_name='coinprice',
-            name='volume',
+            model_name="coinprice",
+            name="volume",
             field=models.DecimalField(decimal_places=8, max_digits=40, null=True),
         ),
     ]

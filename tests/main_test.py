@@ -5,7 +5,6 @@ from typer.testing import CliRunner
 from modules.main import app
 from modules.typer_option import Source
 
-
 runner = CliRunner()
 
 
@@ -44,17 +43,18 @@ def test_app(mocker, bitcoin, ethereum, dogcoin):
         app,
         [
             "main",
-            "--source", "coinmarketcap",
-            "--output", "json",
-            "--top", "2",
+            "--source",
+            "coinmarketcap",
+            "--output",
+            "json",
+            "--top",
+            "2",
         ],
     )
 
     assert result.exit_code == 0, result.output
 
-    provider_factory.create.assert_called_once_with(
-        Source.COINMARKETCAP
-    )
+    provider_factory.create.assert_called_once_with(Source.COINMARKETCAP)
     provider.fetch_coins_data.assert_called_once_with()
 
     json_output_mock.assert_called_once()

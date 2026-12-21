@@ -1,17 +1,19 @@
-from django.db.models import Min, Max, Avg, Sum, Q
-from django.db.models import F
+import json
+from urllib.error import URLError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+from django.conf import settings
+from django.db.models import Avg, F, Max, Min, Q, Sum
 from django.db.models.functions import Abs
 
-from .models import WatchlistItem, CoinPrice, Snapshot
-from urllib.parse import urlencode
-from urllib.request import urlopen, Request
-from django.conf import settings
+from .exceptions import (
+    ProviderConfigurationError,
+    ProviderUnavailableError,
+    UnknownSymbolError,
+)
+from .models import CoinPrice, Snapshot, WatchlistItem
 
-from urllib.error import URLError
-
-from .exceptions import ProviderConfigurationError, UnknownSymbolError, ProviderUnavailableError
-
-import json
 
 def coingecko_has_symbol(symbol):
     symbol = symbol.strip().lower()
@@ -20,14 +22,15 @@ def coingecko_has_symbol(symbol):
         "symbols": symbol,
     }
     query = urlencode(params)
-    url = f'https://api.coingecko.com/api/v3/coins/markets?{query}'
+    url = f"https://api.coingecko.com/api/v3/coins/markets?{query}"
     with urlopen(url, timeout=10) as response:
         data = response.read()
         coins = json.loads(data)
         for coin in coins:
-            if coin['symbol'] == symbol:
+            if coin["symbol"] == symbol:
                 return True
         return False
+
 
 def coinmarketcap_has_symbol(symbol):
     symbol = symbol.strip().upper()
@@ -40,7 +43,7 @@ def coinmarketcap_has_symbol(symbol):
         "X-CMC_PRO_API_KEY": settings.COIN_MARKET_API_KEY,
     }
     query = urlencode({"symbol": symbol})
-    url = f'https://pro-api.coinmarketcap.com/v1/cryptocurrency/map?{query}'
+    url = f"https://pro-api.coinmarketcap.com/v1/cryptocurrency/map?{query}"
     request = Request(url, headers=headers)
     with urlopen(request, timeout=10) as response:
         payload = json.load(response)
@@ -49,6 +52,7 @@ def coinmarketcap_has_symbol(symbol):
             if coin["symbol"].upper() == symbol:
                 return True
         return False
+
 
 def exchange_has_symbol(symbol):
     try:
@@ -60,16 +64,18 @@ def exchange_has_symbol(symbol):
 
     except (URLError, TimeoutError) as exc:
         raise ProviderUnavailableError("Биржа временно недоступна") from exc
-    raise ProviderConfigurationError(f"Неизвестный провайдер: {settings.EXCHANGE_PROVIDER}")
+    raise ProviderConfigurationError(
+        f"Неизвестный провайдер: {settings.EXCHANGE_PROVIDER}"
+    )
+
 
 # дадим последний снимок
 def get_latest_snapshot():
-    return Snapshot.objects.order_by(
-        "-created_at", "-snapshot_id"
-    ).first()
+    return Snapshot.objects.order_by("-created_at", "-snapshot_id").first()
 
 
 # watchlist
+
 
 def get_watchlist(user):
     return WatchlistItem.objects.filter(user=user)
@@ -93,6 +99,7 @@ def remove_from_watchlist(user, symbol):
 
 # Аналитика:
 
+
 def get_market_stats():
     latest_snapshot = get_latest_snapshot()
     coins = CoinPrice.objects.filter(snapshot=latest_snapshot)
@@ -113,11 +120,9 @@ def get_top_movers():
         change_24h__isnull=False,
     )
 
-    movers = (
-        coins
-        .annotate(movement=Abs(F("change_24h")))
-        .order_by("-movement", "coin_id")[:10]
-    )
+    movers = coins.annotate(movement=Abs(F("change_24h"))).order_by(
+        "-movement", "coin_id"
+    )[:10]
 
     return movers
 
@@ -130,15 +135,13 @@ def get_top_volume():
         volume__isnull=False,
     )
 
-    volumes = (
-        coins.order_by("-volume", "coin_id")[0:10]
-    )
+    volumes = coins.order_by("-volume", "coin_id")[0:10]
 
     return volumes
 
 
 def get_coin_history(symbol, min_price=None, max_price=None):
-    coins = CoinPrice.objects.order_by('snapshot_id', 'id')
+    coins = CoinPrice.objects.order_by("snapshot_id", "id")
 
     if symbol:
         coins = coins.filter(symbol__iexact=symbol)

@@ -2,8 +2,7 @@ import os
 
 from celery import Celery
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE",
-                      "cryptoanalyzer.settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "cryptoanalyzer.settings")
 
 
 app = Celery("cryptoanalyzer")

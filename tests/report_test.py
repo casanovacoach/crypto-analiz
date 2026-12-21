@@ -1,21 +1,14 @@
 from modules.report import Report
 
 
-def test_report_coin(mocker,
-                     data_coin,
-                     top_gainers,
-                     top_losers,
-                     market_cap,
-                     top_value_coin):
+def test_report_coin(
+    mocker, data_coin, top_gainers, top_losers, market_cap, top_value_coin
+):
 
-    mock_datetime = mocker.patch('modules.report.datetime.datetime')
+    mock_datetime = mocker.patch("modules.report.datetime.datetime")
     mock_datetime.now.return_value.strftime.return_value = "2002-10-27 05:00:01"
 
-    report = Report(data_coin,
-                    top_gainers,
-                    top_losers,
-                    market_cap,
-                    top_value_coin)
+    report = Report(data_coin, top_gainers, top_losers, market_cap, top_value_coin)
 
     assert report.generated_at == "2002-10-27 05:00:01"
     assert report.total_coins_analyzed == len(data_coin)
@@ -42,7 +35,7 @@ def test_report_coin(mocker,
             "name": "ethereum",
             "symbol": "ETH",
             "change_24h": -2.42,
-        }
+        },
     ]
 
     assert report.top_losers == [
@@ -60,5 +53,5 @@ def test_report_coin(mocker,
             "name": "bitcoin",
             "symbol": "BIT",
             "change_24h": 5.66,
-        }
-        ]
+        },
+    ]

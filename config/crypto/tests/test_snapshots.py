@@ -1,11 +1,12 @@
-from django.test import TestCase
-from crypto.models import Snapshot
-from crypto.tests.helpers import create_coin
 from types import SimpleNamespace
 from unittest.mock import patch
-from crypto.models import CoinPrice
+
+from crypto.models import CoinPrice, Snapshot
 from crypto.tasks import fetch_snapshot_task
+from crypto.tests.helpers import create_coin
+from django.test import TestCase
 from requests.exceptions import Timeout
+
 
 class SnapshotTaskTests(TestCase):
     @patch("crypto.tasks.CoinGeckoRequest.fetch_coins_data")
@@ -57,6 +58,7 @@ class SnapshotTaskAPITests(TestCase):
         self.assertEqual(response.json(), {"task_id": "task-123"})
         mock_delay.assert_called_once_with()
 
+
 class SnapshotPaginationTests(TestCase):
     def test_snapshots_are_paginated(self):
         first = Snapshot.objects.create()
@@ -64,11 +66,15 @@ class SnapshotPaginationTests(TestCase):
 
         page = self.client.get("/api/snapshots/").json()
         self.assertEqual(page["count"], 2)
-        self.assertEqual([s["snapshot_id"] for s in page["results"]], [first.snapshot_id])
+        self.assertEqual(
+            [s["snapshot_id"] for s in page["results"]], [first.snapshot_id]
+        )
         self.assertIsNotNone(page["next"])
 
         second_page = self.client.get(page["next"]).json()
-        self.assertEqual([s["snapshot_id"] for s in second_page["results"]], [second.snapshot_id])
+        self.assertEqual(
+            [s["snapshot_id"] for s in second_page["results"]], [second.snapshot_id]
+        )
         self.assertIsNone(second_page["next"])
 
     @patch("crypto.pagination.SnapshotPagination.page_size", 5)

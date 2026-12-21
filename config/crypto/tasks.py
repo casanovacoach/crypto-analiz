@@ -2,32 +2,33 @@ from decimal import Decimal
 
 import requests
 from celery import shared_task
-
 from crypto.models import CoinPrice, Snapshot
-from modules.api_request import CoinGeckoRequest
-
 from django.db import transaction
-
 from requests.exceptions import ConnectionError, HTTPError, Timeout
+
+from modules.api_request import CoinGeckoRequest
 
 
 class RetryableAPIError(Exception):
     pass
 
-COINGECKO_URL = 'https://api.coingecko.com/api/v3/coins/markets'
+
+COINGECKO_URL = "https://api.coingecko.com/api/v3/coins/markets"
 
 COINGECKO_PARAMS = {
-    'vs_currency': 'usd',
-    'order': 'market_cap_desc',
-    'per_page': 50,
-    'page': 1,
+    "vs_currency": "usd",
+    "order": "market_cap_desc",
+    "per_page": 50,
+    "page": 1,
 }
+
 
 @shared_task(
     autoretry_for=(ConnectionError, Timeout, RetryableAPIError),
     retry_backoff=True,
     retry_jitter=False,
-    max_retries=3, )
+    max_retries=3,
+)
 def fetch_snapshot_task():
     session = requests.Session()
 
@@ -44,7 +45,6 @@ def fetch_snapshot_task():
             if exc.response is not None and exc.response.status_code >= 500:
                 raise RetryableAPIError("CoinGecko server error") from exc
             raise
-
 
     with transaction.atomic():
         snapshot = Snapshot.objects.create()

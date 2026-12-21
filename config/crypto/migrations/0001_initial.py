@@ -5,35 +5,43 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     initial = True
 
-    dependencies = [
-    ]
+    dependencies = []
 
     operations = [
         migrations.CreateModel(
-            name='Snapshot',
+            name="Snapshot",
             fields=[
-                ('snapshot_id', models.BigAutoField(primary_key=True, serialize=False)),
-                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ("snapshot_id", models.BigAutoField(primary_key=True, serialize=False)),
+                ("created_at", models.DateTimeField(auto_now_add=True)),
             ],
             options={
-                'db_table': 'snapshots',
+                "db_table": "snapshots",
             },
         ),
         migrations.CreateModel(
-            name='CoinPrice',
+            name="CoinPrice",
             fields=[
-                ('id', models.BigAutoField(primary_key=True, serialize=False)),
-                ('coin_id', models.CharField(max_length=200)),
-                ('coin_name', models.CharField(max_length=200)),
-                ('price', models.DecimalField(decimal_places=20, max_digits=40)),
-                ('snapshot', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to='crypto.snapshot')),
+                ("id", models.BigAutoField(primary_key=True, serialize=False)),
+                ("coin_id", models.CharField(max_length=200)),
+                ("coin_name", models.CharField(max_length=200)),
+                ("price", models.DecimalField(decimal_places=20, max_digits=40)),
+                (
+                    "snapshot",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        to="crypto.snapshot",
+                    ),
+                ),
             ],
             options={
-                'db_table': 'coin_prices',
-                'constraints': [models.UniqueConstraint(fields=('snapshot', 'coin_id'), name='unique_snapshot_coin')],
+                "db_table": "coin_prices",
+                "constraints": [
+                    models.UniqueConstraint(
+                        fields=("snapshot", "coin_id"), name="unique_snapshot_coin"
+                    )
+                ],
             },
         ),
     ]

@@ -2,6 +2,7 @@ import csv
 import json
 
 import pytest
+from rich.table import Table
 from rich.text import Text
 
 import modules.output as output_module
@@ -105,7 +106,7 @@ def test_console_output(capfd, report):
 
 
 def test_console_output_columns(report, monkeypatch):
-    printed = []
+    printed: list[Table] = []
     monkeypatch.setattr(output_module.console, "print", printed.append)
     ConsoleOutput(report).output()
     table = printed[0]

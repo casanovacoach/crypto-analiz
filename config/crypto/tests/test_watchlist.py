@@ -1,3 +1,4 @@
+from http.client import HTTPMessage
 from unittest.mock import patch
 from urllib.error import HTTPError, URLError
 
@@ -5,13 +6,17 @@ from crypto.exceptions import UnknownSymbolError
 from crypto.models import WatchlistItem
 from crypto.services import add_to_watchlist, remove_from_watchlist
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
 
 class WatchlistTestCase(TestCase):
+    petya: User
+    masha: User
+
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         users = get_user_model().objects
         cls.petya = users.create_user(username="petya")
         cls.masha = users.create_user(username="masha")
@@ -64,6 +69,7 @@ class WatchlistItemTests(WatchlistTestCase):
 
 class WatchlistAPITests(WatchlistTestCase):
     client_class = APIClient
+    client: APIClient
 
     @override_settings(EXCHANGE_PROVIDER=None)
     def test_missing_provider_returns_500(self):
@@ -81,7 +87,7 @@ class WatchlistAPITests(WatchlistTestCase):
         errors = [
             URLError("Connection failed"),
             TimeoutError(),
-            HTTPError("", 429, "Rate limit", {}, None),
+            HTTPError("", 429, "Rate limit", HTTPMessage(), None),
         ]
 
         for error in errors:

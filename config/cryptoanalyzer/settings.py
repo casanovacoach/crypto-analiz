@@ -22,7 +22,7 @@ SECRET_KEY = "django-insecure-%kd#&*2754!c@8f*peo7y_(y*%#+tljz&7t)2!x==j8d!(aemc
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS: list[str] = []
 
 INTERNAL_IPS = ["127.0.0.1"]
 

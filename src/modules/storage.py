@@ -27,9 +27,15 @@ class JsonStorage(BaseStorage):
 
 
 class SqliteStorage(BaseStorage):
-    def __init__(self, database_path):
+    def __init__(self, database_path: str) -> None:
         self.database_path = database_path
-        self.connection = None
+        self.connection: sqlite3.Connection | None = None
+
+    def _get_connection(self) -> sqlite3.Connection:
+        if self.connection is None:
+            raise RuntimeError("Database connection is not initialized")
+
+        return self.connection
 
     def __enter__(self):
         self.connection = sqlite3.connect(self.database_path)
@@ -53,7 +59,7 @@ class SqliteStorage(BaseStorage):
         return False
 
     def create_tables(self):
-        with self.connection as conn:
+        with self._get_connection() as conn:
             conn.execute("""
                          CREATE TABLE IF NOT EXISTS snapshots
                          ( snapshot_id INTEGER PRIMARY KEY,
@@ -76,7 +82,7 @@ class SqliteStorage(BaseStorage):
         coins = results["coins"]
         rows = []
 
-        with self.connection as conn:
+        with self._get_connection() as conn:
             cursor = conn.execute(
                 " INSERT INTO snapshots (created_at) VALUES (?)",
                 (datetime.now().strftime("%Y-%m-%d %H:%M:%S"),),
@@ -94,7 +100,7 @@ class SqliteStorage(BaseStorage):
             )
 
     def list_snapshots(self):
-        with self.connection as conn:
+        with self._get_connection() as conn:
             results = conn.execute("""
                 SELECT snapshot_id, created_at
                 FROM snapshots
@@ -103,7 +109,7 @@ class SqliteStorage(BaseStorage):
             return results
 
     def price_change(self, coin_id):
-        with self.connection as conn:
+        with self._get_connection() as conn:
             cursor = conn.execute(
                 """
                 SELECT s.snapshot_id,
@@ -125,7 +131,7 @@ class SqliteStorage(BaseStorage):
             return results
 
     def compare_snapshots(self, old_id, new_id):
-        with self.connection as conn:
+        with self._get_connection() as conn:
             cursor = conn.execute(
                 """
                 SELECT old.coin_id,
@@ -148,7 +154,7 @@ class SqliteStorage(BaseStorage):
             return results
 
     def get_top_price_movers(self):
-        with self.connection as conn:
+        with self._get_connection() as conn:
             base_query = """SELECT old.snapshot_id AS old_snapshot,
                               new.snapshot_id AS new_snapshot,
                               old.coin_id, 

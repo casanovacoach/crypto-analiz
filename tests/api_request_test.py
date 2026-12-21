@@ -88,9 +88,7 @@ def test_fetch_coins_data_propagates_request_exception(mocker):
     session_mock = mocker.Mock()
     session_mock.get.side_effect = requests.RequestException
 
-    coin_obj = CoinGeckoRequest(
-        "https://coinexample.com/", {}, session=session_mock
-    )
+    coin_obj = CoinGeckoRequest("https://coinexample.com/", {}, session=session_mock)
 
     with pytest.raises(requests.RequestException):
         coin_obj.fetch_coins_data()

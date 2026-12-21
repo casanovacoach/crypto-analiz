@@ -8,27 +8,26 @@ from modules.coin import Coin
 
 
 # Декоратор для повторных HTTP-запросов
-def retry(max_attempts, delay):
+def retry(max_attempts: int, delay: float):
+    if max_attempts < 1:
+        raise ValueError("max_attempts must be at least 1")
+
     def deco(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
-            last_exception = None
-
             for attempt in range(1, max_attempts + 1):
                 try:
                     return func(*args, **kwargs)
 
-                except requests.RequestException as e:
-                    last_exception = e
+                except requests.RequestException:
+                    if attempt == max_attempts:
+                        raise
 
-                    if attempt < max_attempts:
-                        print(
-                            f"Попытка {attempt} не удалась, "
-                            f"ждём {delay} секунды, и делаем ещё попытку."
-                        )
-                        time.sleep(delay)
-
-            raise last_exception
+                    print(
+                        f"Попытка {attempt} не удалась, "
+                        f"ждём {delay} секунды, и делаем ещё попытку."
+                    )
+                    time.sleep(delay)
 
         return wrapper
 
@@ -63,10 +62,15 @@ class APIRequest(ABC):
     def extract_coin_fields(data):
         pass
 
+    @property
+    @abstractmethod
+    def headers(self) -> dict[str, str]:
+        pass
+
 
 class CoinGeckoRequest(APIRequest):
     @property
-    def headers(self):
+    def headers(self) -> dict[str, str]:
         return {}
 
     @staticmethod
@@ -92,10 +96,10 @@ class CoinGeckoRequest(APIRequest):
 class CoinMarketCapRequest(APIRequest):
     def __init__(self, api_url, params, session, api_key):
         super().__init__(api_url, params, session)
-        self.api_key = api_key
+        self.api_key: str = api_key
 
     @property
-    def headers(self):
+    def headers(self) -> dict[str, str]:
         return {
             "Accept": "application/json",
             "X-CMC_PRO_API_KEY": self.api_key,

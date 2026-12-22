@@ -1,10 +1,12 @@
 import json
+from decimal import Decimal
 from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from django.conf import settings
-from django.db.models import Avg, F, Max, Min, Q, Sum
+from django.contrib.auth.models import User
+from django.db.models import Avg, F, Max, Min, Q, QuerySet, Sum
 from django.db.models.functions import Abs
 
 from .exceptions import (
@@ -15,7 +17,7 @@ from .exceptions import (
 from .models import CoinPrice, Snapshot, WatchlistItem
 
 
-def coingecko_has_symbol(symbol):
+def coingecko_has_symbol(symbol: str) -> bool:
     symbol = symbol.strip().lower()
     params = {
         "vs_currency": "usd",
@@ -32,7 +34,7 @@ def coingecko_has_symbol(symbol):
         return False
 
 
-def coinmarketcap_has_symbol(symbol):
+def coinmarketcap_has_symbol(symbol: str) -> bool:
     symbol = symbol.strip().upper()
 
     if not settings.COIN_MARKET_API_KEY:
@@ -54,7 +56,7 @@ def coinmarketcap_has_symbol(symbol):
         return False
 
 
-def exchange_has_symbol(symbol):
+def exchange_has_symbol(symbol: str) -> bool:
     try:
         if settings.EXCHANGE_PROVIDER == "coingecko":
             return coingecko_has_symbol(symbol)
@@ -70,18 +72,18 @@ def exchange_has_symbol(symbol):
 
 
 # дадим последний снимок
-def get_latest_snapshot():
+def get_latest_snapshot() -> Snapshot | None:
     return Snapshot.objects.order_by("-created_at", "-snapshot_id").first()
 
 
 # watchlist
 
 
-def get_watchlist(user):
+def get_watchlist(user: User) -> QuerySet[WatchlistItem]:
     return WatchlistItem.objects.filter(user=user)
 
 
-def add_to_watchlist(user, symbol):
+def add_to_watchlist(user: User, symbol: str) -> WatchlistItem:
     symbol = symbol.strip().upper()
     symbol_exists = exchange_has_symbol(symbol)
     if not symbol_exists:
@@ -91,7 +93,7 @@ def add_to_watchlist(user, symbol):
     return item
 
 
-def remove_from_watchlist(user, symbol):
+def remove_from_watchlist(user: User, symbol: str) -> bool:
     symbol = symbol.strip().upper()
     delete_count, _ = WatchlistItem.objects.filter(user=user, symbol=symbol).delete()
     return delete_count > 0
@@ -100,7 +102,7 @@ def remove_from_watchlist(user, symbol):
 # Аналитика:
 
 
-def get_market_stats():
+def get_market_stats() -> dict[str, Decimal | None]:
     latest_snapshot = get_latest_snapshot()
     coins = CoinPrice.objects.filter(snapshot=latest_snapshot)
     market_dict = coins.aggregate(
@@ -112,7 +114,7 @@ def get_market_stats():
     return market_dict
 
 
-def get_top_movers():
+def get_top_movers() -> QuerySet[CoinPrice]:
     latest_snapshot = get_latest_snapshot()
 
     coins = CoinPrice.objects.filter(
@@ -127,7 +129,7 @@ def get_top_movers():
     return movers
 
 
-def get_top_volume():
+def get_top_volume() -> QuerySet[CoinPrice]:
     latest_snapshot = get_latest_snapshot()
 
     coins = CoinPrice.objects.filter(
@@ -140,7 +142,12 @@ def get_top_volume():
     return volumes
 
 
-def get_coin_history(symbol, min_price=None, max_price=None):
+def get_coin_history(
+    symbol: str | None,
+    min_price: Decimal | None = None,
+    max_price: Decimal | None = None,
+) -> QuerySet[CoinPrice]:
+
     coins = CoinPrice.objects.order_by("snapshot_id", "id")
 
     if symbol:

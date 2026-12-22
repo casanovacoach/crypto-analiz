@@ -29,7 +29,7 @@ COINGECKO_PARAMS = {
     retry_jitter=False,
     max_retries=3,
 )
-def fetch_snapshot_task():
+def fetch_snapshot_task() -> dict[str, int]:
     session = requests.Session()
 
     provider = CoinGeckoRequest(

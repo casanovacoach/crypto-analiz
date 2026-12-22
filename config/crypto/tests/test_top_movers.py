@@ -1,8 +1,8 @@
 from decimal import Decimal
 
-from django.test import TestCase
 from crypto.models import Snapshot
 from crypto.tests.helpers import create_coin
+from django.test import TestCase
 
 
 class TopMoversAPITests(TestCase):
@@ -30,7 +30,6 @@ class TopMoversAPITests(TestCase):
             )
         self.assertEqual(Decimal(str(data[0]["change_24h"])), Decimal("-20"))
 
-
     def test_returns_only_ten_top_movers(self):
         snapshot = Snapshot.objects.create()
 
@@ -48,15 +47,26 @@ class TopMoversAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         data = response.json()
         self.assertEqual(len(data), 10)
-        self.assertEqual(data[0]["symbol"], 'C11')
-
+        self.assertEqual(data[0]["symbol"], "C11")
 
     def test_uses_only_latest_snapshot(self):
         old_snapshot = Snapshot.objects.create()
-        create_coin(old_snapshot, "OLD", coin_id="old-coin", coin_name="Old coin", change_24h=-90)
+        create_coin(
+            old_snapshot,
+            "OLD",
+            coin_id="old-coin",
+            coin_name="Old coin",
+            change_24h=-90,
+        )
 
         latest_snapshot = Snapshot.objects.create()
-        create_coin(latest_snapshot, "NEW", coin_id="new-coin", coin_name="New coin", change_24h=5)
+        create_coin(
+            latest_snapshot,
+            "NEW",
+            coin_id="new-coin",
+            coin_name="New coin",
+            change_24h=5,
+        )
 
         response = self.client.get("/api/analytics/top-movers/")
 
@@ -66,7 +76,9 @@ class TopMoversAPITests(TestCase):
 
     def test_empty_latest_snapshot_returns_empty_list(self):
         old_snapshot = Snapshot.objects.create()
-        create_coin(old_snapshot, "OLD", coin_id="old-coin", coin_name="Old coin", change_24h=50)
+        create_coin(
+            old_snapshot, "OLD", coin_id="old-coin", coin_name="Old coin", change_24h=50
+        )
 
         Snapshot.objects.create()
 
@@ -80,7 +92,6 @@ class TopMoversAPITests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), [])
-
 
     def test_unknown_changes_return_empty_list(self):
         snapshot = Snapshot.objects.create()

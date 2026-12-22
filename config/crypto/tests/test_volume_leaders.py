@@ -1,8 +1,8 @@
 from decimal import Decimal
 
-from django.test import TestCase
 from crypto.models import Snapshot
 from crypto.tests.helpers import create_coin
+from django.test import TestCase
 
 
 class VolumeLeadersAPITests(TestCase):
@@ -10,11 +10,11 @@ class VolumeLeadersAPITests(TestCase):
         snapshot = Snapshot.objects.create()
 
         for symbol, volume in [
-                ("LOW", 100),
-                ("HIGH", 900),
-                ("MID", 400),
-                ("ZERO", 0),
-                ("UNKNOWN", None),
+            ("LOW", 100),
+            ("HIGH", 900),
+            ("MID", 400),
+            ("ZERO", 0),
+            ("UNKNOWN", None),
         ]:
             create_coin(snapshot, symbol, change_24h=5, volume=volume)
 
@@ -51,20 +51,22 @@ class VolumeLeadersAPITests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json(), [])
 
-
     def test_uses_only_latest_snapshot(self):
         old_snapshot = Snapshot.objects.create()
-        create_coin(old_snapshot, "OLD", coin_id="old-coin", coin_name="Old coin", volume=99999)
+        create_coin(
+            old_snapshot, "OLD", coin_id="old-coin", coin_name="Old coin", volume=99999
+        )
 
         latest_snapshot = Snapshot.objects.create()
-        create_coin(latest_snapshot, "NEW", coin_id="new-coin", coin_name="New coin", volume=100)
+        create_coin(
+            latest_snapshot, "NEW", coin_id="new-coin", coin_name="New coin", volume=100
+        )
 
         response = self.client.get("/api/analytics/volume-leaders/")
 
         self.assertEqual(response.status_code, 200)
         symbols = [coin["symbol"] for coin in response.json()]
         self.assertEqual(symbols, ["NEW"])
-
 
     def test_returns_only_ten_volume_leaders(self):
         snapshot = Snapshot.objects.create()
@@ -88,10 +90,11 @@ class VolumeLeadersAPITests(TestCase):
         expected = [f"C{number}" for number in range(11, 1, -1)]
         self.assertEqual(symbols, expected)
 
-
     def test_empty_latest_snapshot_returns_empty_list(self):
         old_snapshot = Snapshot.objects.create()
-        create_coin(old_snapshot, "OLD", coin_id="old-coin", coin_name="Old coin", volume=99999)
+        create_coin(
+            old_snapshot, "OLD", coin_id="old-coin", coin_name="Old coin", volume=99999
+        )
 
         # Более новый снимок существует, но монет в нём нет.
         Snapshot.objects.create()

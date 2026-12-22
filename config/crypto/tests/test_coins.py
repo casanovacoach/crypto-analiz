@@ -1,6 +1,6 @@
-from django.test import TestCase
 from crypto.models import Snapshot
 from crypto.tests.helpers import create_coin
+from django.test import TestCase
 
 
 class CoinFilterTests(TestCase):

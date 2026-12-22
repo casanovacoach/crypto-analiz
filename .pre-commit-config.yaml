@@ -1,0 +1,21 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Ruff lint
+        entry: uv run ruff check
+        language: unsupported
+        types: [python]
+
+      - id: ruff-format
+        name: Ruff format
+        entry: uv run ruff format --check
+        language: unsupported
+        types: [python]
+
+      - id: mypy
+        name: Mypy type checking
+        entry: uv run mypy .
+        language: unsupported
+        pass_filenames: false
+        always_run: true

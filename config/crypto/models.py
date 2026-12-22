@@ -1,13 +1,14 @@
+from django.conf import settings
 from django.db import models
 
-from django.conf import settings
 
 class Snapshot(models.Model):
     snapshot_id = models.BigAutoField(primary_key=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'snapshots'
+        db_table = "snapshots"
+
 
 class CoinPrice(models.Model):
     id = models.BigAutoField(primary_key=True)
@@ -21,11 +22,10 @@ class CoinPrice(models.Model):
     market_cap = models.DecimalField(max_digits=40, decimal_places=8, null=True)
 
     class Meta:
-        db_table = 'coin_prices'
+        db_table = "coin_prices"
         constraints = [
             models.UniqueConstraint(
-                fields=['snapshot', 'coin_id'],
-                name='unique_snapshot_coin'
+                fields=["snapshot", "coin_id"], name="unique_snapshot_coin"
             )
         ]
 
@@ -38,7 +38,6 @@ class WatchlistItem(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=['user', 'symbol'],
-                name= 'unique_watchlist_user_symbol'
+                fields=["user", "symbol"], name="unique_watchlist_user_symbol"
             )
         ]

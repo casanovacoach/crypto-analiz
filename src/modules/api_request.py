@@ -3,29 +3,31 @@ import time
 from abc import ABC, abstractmethod
 
 import requests
+
 from modules.coin import Coin
+
+
 # Декоратор для повторных HTTP-запросов
-def retry(max_attempts, delay):
+def retry(max_attempts: int, delay: float):
+    if max_attempts < 1:
+        raise ValueError("max_attempts must be at least 1")
+
     def deco(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
-            last_exception = None
-
             for attempt in range(1, max_attempts + 1):
                 try:
                     return func(*args, **kwargs)
 
-                except requests.RequestException as e:
-                    last_exception = e
+                except requests.RequestException:
+                    if attempt == max_attempts:
+                        raise
 
-                    if attempt < max_attempts:
-                        print(
-                            f'Попытка {attempt} не удалась, '
-                            f'ждём {delay} секунды, и делаем ещё попытку.'
-                        )
-                        time.sleep(delay)
-
-            raise last_exception
+                    print(
+                        f"Попытка {attempt} не удалась, "
+                        f"ждём {delay} секунды, и делаем ещё попытку."
+                    )
+                    time.sleep(delay)
 
         return wrapper
 
@@ -33,7 +35,6 @@ def retry(max_attempts, delay):
 
 
 class APIRequest(ABC):
-
     def __init__(self, api_url, params, session):
         self.api_url = api_url
         self.params = params
@@ -45,13 +46,9 @@ class APIRequest(ABC):
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.session.close()
 
-    @retry(max_attempts=3, delay=2)
     def fetch_coins_data(self):
         response = self.session.get(
-            self.api_url,
-            params=self.params,
-            headers=self.headers,
-            timeout=10
+            self.api_url, params=self.params, headers=self.headers, timeout=10
         )
 
         response.raise_for_status()
@@ -65,12 +62,15 @@ class APIRequest(ABC):
     def extract_coin_fields(data):
         pass
 
+    @property
+    @abstractmethod
+    def headers(self) -> dict[str, str]:
+        pass
+
 
 class CoinGeckoRequest(APIRequest):
-
-
     @property
-    def headers(self):
+    def headers(self) -> dict[str, str]:
         return {}
 
     @staticmethod
@@ -79,13 +79,13 @@ class CoinGeckoRequest(APIRequest):
 
         for coin in data:
             record = Coin(
-                name=coin['name'],
-                coin_id=coin['id'],
-                symbol=coin['symbol'],
-                price=coin['current_price'],
-                change_24h=coin['price_change_percentage_24h'] or 0,
-                volume=coin['total_volume'] or 0,
-                market_cap=coin['market_cap'] or 0,
+                name=coin["name"],
+                coin_id=coin["id"],
+                symbol=coin["symbol"],
+                price=coin["current_price"],
+                change_24h=coin["price_change_percentage_24h"] or 0,
+                volume=coin["total_volume"] or 0,
+                market_cap=coin["market_cap"] or 0,
             )
 
             coins.append(record)
@@ -94,13 +94,12 @@ class CoinGeckoRequest(APIRequest):
 
 
 class CoinMarketCapRequest(APIRequest):
-
     def __init__(self, api_url, params, session, api_key):
         super().__init__(api_url, params, session)
-        self.api_key = api_key
+        self.api_key: str = api_key
 
     @property
-    def headers(self):
+    def headers(self) -> dict[str, str]:
         return {
             "Accept": "application/json",
             "X-CMC_PRO_API_KEY": self.api_key,
@@ -110,15 +109,15 @@ class CoinMarketCapRequest(APIRequest):
     def extract_coin_fields(data):
         coins = []
 
-        for coin in data['data']:
+        for coin in data["data"]:
             record = Coin(
-                name=coin['name'],
-                coin_id=coin['id'],
-                symbol=coin['symbol'],
-                price=coin['quote']['USD']['price'],
-                change_24h=coin['quote']['USD']['percent_change_24h'] or 0,
-                volume=coin['quote']['USD']['volume_24h'] or 0,
-                market_cap=coin['quote']['USD']['market_cap'] or 0,
+                name=coin["name"],
+                coin_id=coin["id"],
+                symbol=coin["symbol"],
+                price=coin["quote"]["USD"]["price"],
+                change_24h=coin["quote"]["USD"]["percent_change_24h"] or 0,
+                volume=coin["quote"]["USD"]["volume_24h"] or 0,
+                market_cap=coin["quote"]["USD"]["market_cap"] or 0,
             )
 
             coins.append(record)
